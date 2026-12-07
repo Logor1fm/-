@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Педагогикадан қорытынды тест (50 сұрақтан)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --correct-bg: #dcfce7;
+            --correct-border: #22c55e;
+            --correct-text: #15803d;
+            --wrong-bg: #fee2e2;
+            --wrong-border: #ef4444;
+            --wrong-text: #b91c1c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0 0 15px 0;
+            font-size: 24px;
+            color: #0f172a;
+        }
+
+        .blocks-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .block-btn {
+            padding: 8px 16px;
+            border: 2px solid var(--primary);
+            background: transparent;
+            color: var(--primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .block-btn.active, .block-btn:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #e2e8f0;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .stat-correct { color: var(--correct-text); }
+        .stat-wrong { color: var(--wrong-text); }
+
+        .btn-restart {
+            background: #475569;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-restart:hover { background: #334155; }
+
+        .question-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            margin-bottom: 16px;
+            border-left: 5px solid transparent;
+            transition: border-color 0.3s;
+        }
+
+        .question-card.answered-correct { border-left-color: var(--correct-border); }
+        .question-card.answered-wrong { border-left-color: var(--wrong-border); }
+
+        .question-title {
+            font-weight: 600;
+            font-size: 17px;
+            margin-bottom: 14px;
+        }
+
+        .variants-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .variant-btn {
+            text-align: left;
+            padding: 12px 16px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .variant-btn:hover:not(:disabled) {
+            background: #e2e8f0;
+            border-color: #94a3b8;
+        }
+
+        .variant-btn:disabled {
+            cursor: default;
+        }
+
+        .variant-btn.correct {
+            background: var(--correct-bg) !important;
+            border-color: var(--correct-border) !important;
+            color: var(--correct-text) !important;
+            font-weight: 600;
+        }
+
+        .variant-btn.wrong {
+            background: var(--wrong-bg) !important;
+            border-color: var(--wrong-border) !important;
+            color: var(--wrong-text) !important;
+            font-weight: 600;
+        }
+
+        .badge {
+            font-size: 13px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Педагогикадан қорытынды тест</h1>
+        <div class="blocks-nav" id="blocksNav"></div>
+        <div class="stats-bar">
+            <div>Бөлім: <span id="currentBlockName">1-бөлім</span></div>
+            <div>
+                <span class="stat-correct">Дұрыс: <span id="correctCount">0</span></span> | 
+                <span class="stat-wrong">Қате: <span id="wrongCount">0</span></span> / 
+                <span id="totalInBlock">50</span>
+            </div>
+            <button class="btn-restart" onclick="loadBlock(currentBlockIndex)">🔄 Қайта араластыру</button>
+        </div>
+    </header>
+
+    <div id="quizContainer"></div>
+</div>
+
+<script>
+// Құжаттағы сұрақтар базасы (әр сұрақтың 1-ші варианты дұрыс жауап ретінде оқылады)
+const rawTestText = `
+<question> «Мұғалім мамандығы – күн астындағы ең қадірлі мамандық» - деген кім?
+<variant> Я.А.Коменский
+<variant> А.С.Макаренко
+<variant> В.А.Сухомлинский
+<variant> Г.Песталоцци
+<variant> И.Гербарт
+
+<question> Басқа мамандықтан мұғалімнің айырмашылығы, ең алдымен не нәрсеге байланысты?
+<variant> білімін педагогикалық бағытта ұлғайтып, тереңдетуінен
+<variant> адамдардың өмірге көзқарасын қалыатастыруымен
+<variant> баланың «Мен» тұжырымдамасын қалыптастыруымен
+<variant> баланы оқытуымен
+<variant> баланы тәрбиелеуімен
+
+<question> «Мұғалім балалармен істес болады, егер олар бірнәрсені түсінбесе, онда мұғалім шәкірттерді кінәламай, олардың көкейіне қондыра алмағаны үшін өзін-өзі кінәлауға тиіс» - деген?
+<variant> Ы.Алтынсарин
+<variant> А.Құнанбаев
+<variant> А.Байтұрсынов
+<variant> М.Жұмабаев
+<variant> Ш.Құдайбердиев
+
+<question> Пән саласына сәйкестік қабілеті
+<variant> академиялық
+<variant> коммуникативтік
+<variant> перцептивтік
+<variant> дидактикалық
+<variant> конструктивтілік
+
+<question> Оқушының ішкі дүниесін тани білу қабілеті
+<variant> перцептивтік
+<variant> коммуникативтік
+<variant> ұйымдасырушылық
+<variant> дидактикалық
+<variant> конструктивтілік
+
+<question> Тіл арқылы өз ойын, ішкі сезімін нақты, түсінікті етіп жеткізе білуі
+<variant> экспрессивті
+<variant> академиялық
+<variant> коммуникативтік
+<variant> перцептивтік
+
+<question> Мұғалімнің оқушыға оқу материалын жеткізу қабілеті ....
+<variant> дидактикалық
+<variant> перцептивтік
+<variant> коммуникативті
+<variant> қолданбалы
+<variant> экспрессивті
+
+<question> Оқу және тәрбие міндеттерін шешудің тиімді жолдарын іздестіру, оқу және тәрбие жұмысының түрлері мен әдістерінің мазмұнын анықтау, өз ісіне саналылық, жауапкершілікпен қарап педагогикалық тапқырлық таныту
+<variant> конструктивті
+<variant> перцептивтік
+<variant> коммуникативті
+<variant> қолданбалы
+<variant> экспрессивті
+
+<question> Оқушылармен қалыпты дұрыс қарым- қатынас жасай білу қабілеті
+<variant> коммуникативті
+<variant> перцептивтік
+<variant> академиялық
+<variant> қолданбалы
+<variant> экспрессивті
+
+<question> Ұйымдастырушылық қабілет дегеніміз не?
+<variant> сабақты тыңдауға, білімді қабылдауға оқушыларды әзірлеу
+<variant> оқушының ішкі дүниесіен тани білу
+<variant> өз пәнін жақсы білу
+<variant> оқушылармен жақсы қарым – қатынас орната білу
+<variant> тіл арқылы өз ойын, ішкі сезімін нақты, түсінікті етіп жеткізе білуі
+
+<question> Коммуникативтік қабілет дегеніміз не?
+<variant> оқушылармен жақсы қарым – қатынас орната білу
+<variant> оқушының ішкі дүниесіен тани білу
+<variant> өз пәнін жақсы білу
+<variant> сабақты тыңдауға, білімді қабылдауға оқушыларды әзірлеу
+<variant> тіл арқылы өз ойын, ішкі сезімін нақты, түсінікті етіп жеткізе білуі
+
+<question> Конструктивті қабілет дегеніміз не?
+<variant> міндеттерді шешудің тиімді жолдарын табу
+<variant> оқушының ішкі дүниесіен тани білу
+<variant> өз пәнін жақсы білу
+<variant> сабақты тыңдауға, білімді қабылдауға оқушыларды әзірлеу.
+<variant> тіл арқылы өз ойын, ішкі сезімін нақты, түсінікті етіп жеткізе білуі
+
+<question> Мұғалімдік мамандықтың шебері болудың негізгі белгісі:
+<variant> кәсіптік білім, біліктілік, әдептілік
+<variant> міндеттерді шешудің тиімді жолдарын табу
+<variant> оқушының ішкі дүниесіен тани білу
+<variant> өз пәнін жақсы білу
+<variant> сабақты тыңдауға, білімді қабылдауға оқушыларды әзірлеу
+
+<question> Мұғалімдік мамандықтың ең маңызды элементі
+<variant> әдеп
+<variant> педагогикалық техника
+<variant> педагогикалық сана
+<variant> кәсіптік білім, біліктілік
+<variant> педагогикалық шеберлік
+
+<question> Перцептивтік қабілет дегеніміз не?
+<variant> оқушының ішкі дүниесін тани білу
+<variant> міндеттерді шешудің тиімді жолдарын табу
+<variant> кәсіптік білім, біліктілік, әдептілік
+<variant> өз пәнін жақсы білу
+<variant> сабақты тыңдауға, білімді қабылдауға оқушыларды әзірлеу
+
+<question> Мұғалімнің жеке басының негізгі қасиеттері
+<variant> оқушының ішкі дүниесін тани білу
+<variant> мемлекетке адалдық, ұжымшылдық, кәсіптік- педагогтық бағыт
+<variant> оқушылармен қалыпты дұрыс қарым – қатынас жасай білу
+<variant> сабақты тыңдауға, білімді қабылдауға оқушыларды әзірлеу
+<variant> теориялық қарулануы
+
+<question> «Адамға барынша талаптар қою керек, бірақ сонымен бірге оны барынша құрметтеу керек»- деген кім?
+<variant> А.С.Макаренко
+<variant> Ш.Амонашвили
+<variant> К.Д.Ушинский
+<variant> Н.В.Кузьмина
+<variant> А.Сластенин
+
+<question> Мұғалім жұмысының табысты болуы, белгілі жағдайда неге байланысты болады?
+<variant> балаға деген сүйіспеншілікке
+<variant> еңбекке деген жауапкершілік
+<variant> ұжымның климатына
+<variant> мектеп әкімшілігінің көзқарасына
+<variant> түрлі әдіс-тәсілдерді қолдана білуіне
+
+<question> «Педагогика теориясын қаншама жетік білмегенмен, педагогтық әдептің қыр- сырын меңгермейінше бұған оның қолы жетпейтіндігін»- айтқан кім?
+<variant> К.Д.Ушинский
+<variant> Ш.Амонашвили
+<variant> Н.В.Кузьмина
+<variant> А.Сластенин
+<variant> Ф.Гоноболин
+
+<question> Мұғалімдердің кәсіптік деңгейіне арқау болатын құрылымы
+<variant> профессиограмма
+<variant> бейімділік
+<variant> бағыт
+<variant> құрамы
+<variant> қабілеті
+
+<question> «адамға ең бірінші тәрбие берілуі керек, тәрбиесіз берілген білім адамзаттың қас жауы, болашақта - апатқа әкелер...»- деген кім?
+<variant> әл-Фараби
+<variant> А.Иассауи
+<variant> Баласағұни
+<variant> Дулати
+<variant> Игүнеки
+
+<question> «Мұғалім үсті-үстіне төпеп, түрлі сөзді айта берсе, баланың да іші пысады. Мұғалімнің шеберлігі өзі білген білімнің балаға тез білдіруде емес, еппен басқыштап білдіруде....» - деген кім?
+<variant> М.Жұмабаев
+<variant> Ы.Алтынсарин
+<variant> К.Д.Ушинский
+<variant> Я.А.Коменский
+<variant> Дистервег
+
+<question> Мектепте оқушының танымдық әрекетін басқаруға бағытталған мұғалімнің арнайы әрекеті
+<variant> оқыту
+<variant> тәрбиелеу
+<variant> дамыту
+<variant> жетілдіру
+<variant> қалыптастыру
+
+<question> Бұл оқыту процесіне қатысты барлық субъектілерді осы әрекетке тарту арқылы оқыту мен тәрбиені жітілдіру
+<variant> дамытушылық функция
+<variant> аксиологиялық функция
+<variant> фасилитациялық функция
+<variant> тәрбиелік функция
+<variant> оқыту функция
+
+<question> Оқушының бойына рухани,адамгершілік,өркениеттік секілді адамзаттық, әрі құндылықтарды сіңіру
+<variant> аксиологиялық функция
+<variant> дамытушылық функция
+<variant> фасилитациялық функция
+<variant> тәрбиелік функция
+<variant> оқыту функция
+
+<question> Оқушыларға тікелей «пәндік білімді берудің»орнына оқушының өз бетімен ізденісін дамытуға, білімді игеру жолдарын іздестіруге көмектесу.
+<variant> фасилитациялық функция
+<variant> дамытушылық функция
+<variant> аксиологиялық функция
+<variant> тәрбиелік функция
+<variant> оқыту функция
+
+<question> Адамның өз санасындағы өзгерістер туралы ойлануы, әрекеттің жүру барысы мен аяқталуын қорытындылап баға беру үрдісі
+<variant> рефлексия
+<variant> инновация
+<variant> акмеология
+<variant> аксиология
+<variant> технология
+
+<question> «Тәрбиешінің шеберлігі - айрықша талантты қажет ететін ерекше өнер емес, дегенмен оған дәрігерді немесе музыкантты шеберлікке үйреткендей үйренетін мамандық»- деген кім?
+<variant> А.С.Макаренко
+<variant> К.Д.Ушинский
+<variant> В.Сухомлинский
+<variant> Д.Менделеев
+<variant> А.Маркова
+
+<question> Педагогика қоғамдық өмірде нені анықтайды?
+<variant> тәрбиенің мәні мен рөлін
+<variant> қоғамның даму жолдарын
+<variant> қоғамның даму заңдылықтарын
+<variant> адамның жаңа даму заңдылықтарын
+<variant> тәрбие мен өзін өзі тәрбиелеуді
+
+<question> Педагогика қандай ғылым?
+<variant> жалпы адам тәрбиесі жайындағы ғылым
+<variant> жан туралы ғылым
+<variant> адам жанын дамыту жайындағы ғылым
+<variant> адамды қалыптастыру туралы ғылым
+<variant> баланы оқыту туралы ғылым
+
+<question> Негізгі педагогикалық ұғымдар
+<variant> тәрбие, білім беру, оқыту
+<variant> болмыс, материя, қозғалыс
+<variant> өндіргіш күштер, өндірістік қатынастар
+<variant> мақсат, құрал-тәсіл
+<variant> зейін, қиял, ерік
+
+<question> Қазақ жастарының кәсіптік мамандық алуына жол ашқан
+<variant> Ы.Алтынсарин
+<variant> Ш.Уәлиханов
+<variant> А.Құнанбаев
+<variant> М.Дулатов
+<variant> А.Байтұрсынов
+
+<question> «Педагогика» атты тұңғыш қазақ оқулық авторы
+<variant> М.Жұмабаев
+<variant> М.Дулатов
+<variant> Н.Құлжанова
+<variant> Ж.Аймауытов
+<variant> А.Байтұрсынов
+
+<question> Педагогика дамуындағы тұңғыш құрал «Қазақ хрестоматиясының» авторы кім?
+<variant> Ыбырай Алтынсарин
+<variant> Мағжан Жұмабаев
+<variant> Мыржақып Дулатов
+<variant> Ахмет Байтұрсынов
+<variant> Шоқан Уәлиханов
+
+<question> Білімді қараңғылықтың күніне теңеген тұңғыш қазақ ақыны кім?
+<variant> С.Торайғыров
+<variant> Ш.Уәлиханов
+<variant> А.Құнанбаев
+<variant> М.Жұмабаев
+<variant> Ы.Алтынсарин
+
+<question> Тұңғыш педагогикада «Әліппе» және «Тіл» құралын жасаған автор кім?
+<variant> А.Байтұрсынов
+<variant> Ш.Уәлиханов
+<variant> А.Құнанбаев
+<variant> М.Жұмабаев
+<variant> Ы.Алтынсарин
+
+<question> Қазақ тілінде тұңғыш есеп құралының авторы кім?
+<variant> М.Дулатов
+<variant> Ш.Уәлиханов
+<variant> А.Құнанбаев
+<variant> М.Жұмабаев
+<variant> Ы.Алтынсарин
+
+<question> Қазақ тілінде «Тәрбие» және «Тәрбиеге жетекші» атты еңбектің авторы кім?
+<variant> Ж.Аймауытов
+<variant> Ш.Уәлиханов
+<variant> А.Құнанбаев
+<variant> М.Жұмабаев
+<variant> Ы.Алтынсарин
+
+<question> Тұңғыш қазақ тілінде «Педагогика тарихы» атты еңбектің авторы кім?
+<variant> Бержанов
+<variant> Сембаев
+<variant> Қожахметов
+<variant> Тәжібаев
+<variant> Әлжанов
+
+<question> Қайта тәрбиелеу түрлері, олардың қандай жолдары бар?
+<variant> спорт пен еңбекті пайдалану
+<variant> тәрбиелік ықпалдар жүйесі
+<variant> қиын баланың сапалық белгісін қалпына келтіру
+<variant> ынталандыру
+<variant> түзету кемшілігін қалпына келтіру
+
+<question> Кәсіби шеберліктің шыңына шығу туралы ғылым
+<variant> акмеология
+<variant> аксиология
+<variant> психология
+<variant> педагогика
+<variant> физиология
+
+<question> «Атаның баласы болма, адамның баласы бол... жақсы көпке ортақ, пайдаң еліңе, халқыңа тисін»-деген гуманистік ой-пікірдің авторы кім?
+<variant> А.Құнанбаев
+<variant> Ы.Алтынсарин
+<variant> Ш.Уәлиханов
+<variant> С.Торайғыров
+<variant> М.Жұмабаев
+
+<question> Қазіргі педагогикалық талаптарға сай келу үшін өзіңнің кәсіби және жеке қабілеттерін дамыту – бұл...
+<variant> кәсіби өзін-өзі жетілдіру
+<variant> кәсіби біліктілігін арттыру
+<variant> кәсіби құзырлығын жетілдіру
+<variant> кәсіби қалыптасуы
+<variant> кәсіби дамуы
+
+<question> Оқушылардың белгілі ғылыми білім жүйесін және танымдық білік пен дағдылардың игеруін, соның негізінде дүниеге көзқарасының адамгершілік қасиеттерінің қалыптасуын және олардың шығармашылық күштері мен қабілеттерінің дамуын қамтамасыз ететін процесс
+<variant> білім беру
+<variant> оқыту
+<variant> тәрбиелеу
+<variant> даму
+<variant> қалыптасу
+
+<question> нәтижесінде адамның білім алуы жүзге асырылатын, мұғалім мен оқушының бірлескен мақсатты іс- әрекеті
+<variant> оқыту
+<variant> білім беру
+<variant> тәрбиелеу
+<variant> даму
+<variant> қалыптасу
+
+<question> жеке адам сапалары мен қасиеттеріндегі сандық сапалық өзгерістер жүйесі
+<variant> даму
+<variant> оқыту
+<variant> тәрбиелеу
+<variant> білім беру
+<variant> қалыптасу
+
+<question> жеке адам дамуының нәтижесінде кемелденуі мен тұрақты сапалар мен қасиеттерді иемденуі
+<variant> қалыптасу
+<variant> оқыту
+<variant> тәрбиелеу
+<variant> даму
+<variant> білім беру
+
+<question> жеке тұлғаны қалыптастыру жолында мақсатты және ұйымдасқан түрде жүзеге асырылатын процесс.
+<variant> тәрбие
+<variant> оқыту
+<variant> білім
+<variant> даму
+<variant> қалыптасу
+
+<question> Бірінші курс студентінің басты назарында болуы керек
+<variant> оқу еңбегінің мәдениетін меңгеру
+<variant> қажетті оқу – құралдарын алу
+<variant> Жатаханаға орналасу
+<variant> Жиі үйге барып тұру
+<variant> Жаңа жолдас табу
+
+<question> Бірінші семестрді жақсы аяқтау үшін қажет:
+<variant> сабақта белсенділік таныту
+<variant> Сабақтан қалмау
+<variant> Лекция жазып отыру
+<variant> Кітапханаға жиі бару
+<variant> оқытушыларға ұнауға тырысу
+
+<question> «Сен де - бір кірпіш дүниеге, кетігін тапта бар, қалан» - деген сөз кімдікі?
+<variant> А. Құнанбаев
+<variant> Ы.Алтынсарин
+<variant> М. Жұмабаев
+<variant> А.Байтұрсынов
+<variant> М.Дулатов
+
+<question> «Адамға үш алуан адамнан мінез жұғады, атадан, ұстаздан, құрбысынан, әсіресе солардың қайсысын жақсы көрсе, содан көп жұғады»- деп айтқан?
+<variant> А. Құнанбаев
+<variant> Ы.Алтынсарин
+<variant> М. Жұмабаев
+<variant> А.Байтұрсынов
+<variant> М.Дулатов
+
+<question> «Мұғалім зор тұлға, ол күннің құдіретті сәулесі сияқты»- деген кім?
+<variant> К.Д.Ушинский
+<variant> В.А.Сухомлинский
+<variant> С.Т.Шацкий
+<variant> А.С. Макаренко
+<variant> И.С.Синица
+
+<question> Оқушылардың санасын әңгімелесу, сұрақ қою арқылы оятып, өзін -өзі тануға шақырған кім?
+<variant> Сократ
+<variant> Аристотель
+<variant> әл- Фараби
+<variant> Я.А.Коменский
+<variant> Ж.Руссо
+
+<question> «балаға мұғалімнің өз көзқарасын байлап беруге емес, қайта оның өзіндік дүниетанымын дамытуға»- ұмтылуы туралы ой- пікір кімдікі.
+<variant> Ж.Руссо
+<variant> Я.А.Коменский
+<variant> Сократ
+<variant> Аристотель
+<variant> әл- Фараби
+
+<question> Адамгершілік тәрбиесінің негізін құрайды...
+<variant> этика
+<variant> эстетика
+<variant> педагогика
+<variant> философия
+<variant> психология
+
+<question> Адамгершілік тәрбиесінің негізгі міндеттеріне не жатады
+<variant> адамгершілік сезім, сана, мінез- құлық нормаларын қалыптастыру
+<variant> ерік- жігерді қалыптастыру
+<variant> парасатталық пен ар – ұятты тәрбиелеу
+<variant> әдептілікке тәрбиелеу
+<variant> мәдениеттілікке, сыпайылыққа тәрбиелеу
+
+<question> Тәрбиесі қиын балалар және педагогикалық тұрғыдан қараусыз қалған оқушылар бойындағы дұрыс емес сенімдерді қайта құру әдісі...
+<variant> қайта ұғындыру
+<variant> күрт өзгерту
+<variant> еріксіз көндіру
+<variant> басқа іс - әрекетке жегу
+<variant> қайта оқыту
+
+<question> Теріс қажеттіктер мен дағдыларды түзету әдісі...
+<variant> қайта оқыту
+<variant> қайта ұғындыру
+<variant> басқа іс - әрекетке жегу
+<variant> күрт өзгерту
+<variant> еріксіз көндіру
+
+<question> «Өзін - өзі тәрбиелеу» қай кезде басталады?
+<variant> Жеткіншек шақта
+<variant> Мектепке дейінгі шақта
+<variant> Бастауыш сыныпта
+<variant> жасөспірім шақта
+<variant> жастық шақта
+
+<question> Педагогика алғашқыда мына ғылым саласында дамыды:
+<variant> Философия
+<variant> Психология
+<variant> Антропология
+<variant> Эстетика
+<variant> Этика
+
+<question> Психикалық дамуында ауытқушылық бар балаларды оқытумен және тәрбиелеумен айналысатын педагогика саласы:
+<variant> Олигофренопедагогика
+<variant> Әлеуметтік педагогика
+<variant> Салыстармалы педагогика
+<variant> Этнопедагогика
+<variant> Валеология
+
+<question> Әр елдердің білім беру жүйелерінің қызметтерін және дамуын зерттейтін педагогика ғылымының саласы:
+<variant> Салыстармалы педагогика
+<variant> Этнопедагогика
+<variant> Логопедия
+<variant> Мектеп педагогикасы
+<variant> Педагогика тарихы
+
+<question> Ғылыми білімдер жүйесі,көзқарастар,сенімдер және адам идеалы–бұл:
+<variant> Дүниетаным компоненттері
+<variant> Дүниетаным қалыптастыру құралдары
+<variant> Тәрбие мазмұны
+<variant> Білім мазмұны
+<variant> Дүниетаным формалары
+
+<question> Жаттығу,лабороториялық жұмыс,практикалық жұмыс:
+<variant> Практикалық әдістер
+<variant> Зерттеу әдістер
+<variant> Сөздік әдістер
+<variant> Көрнекілік әдістер
+<variant> Ауызша әдістер
+
+<question> Оқытуды ұйымдастыру әдістеріне жатпайды:
+<variant> Бақылау
+<variant> Факультативтік сабақ
+<variant> Семинар сабағы
+<variant> Экскурсия
+<variant> Сабақ
+
+<question> Педагогика термині грек тілінен аударғанда:
+<variant> Баланы жетектеу
+<variant> Бала тәрбиесі жайлы ғылым
+<variant> Баланы өмірге дайындау жайлы ғылым
+<variant> Баланы тәрбиелеу және оқыту жайлы ғылым
+<variant> Адам тәрбиесі жайлы ғылым
+
+<question> Тәрбиелеу, білім беру, оқыту:
+<variant> Педагогикалық ұғымдар
+<variant> Педагогикалық қағидалар
+<variant> Дидактикалық қағидалар
+<variant> Оқыту заңдылықтары
+<variant> Тәрбиелеу заңдылықтары
+
+<question> Педагогикалық ұжымның, жеке мұғалімнің іс-әрекетіндегі нақты бір бағытты тексеру
+<variant> Тақырыптық бақылау
+<variant> Қорытынды бақылау
+<variant> Ағымдық бақылау
+<variant> Аралық бақылау
+<variant> Фронталді бақылау
+
+<question> Болмыстағы және өмірдегі сұлулық пен әдемілікті дұрыс қабылдау қабілетін қалыптастыру:
+<variant> Эстетикалық тәрбие
+<variant> Адамгершілік тәрбие
+<variant> Экологиялық тәрбие
+<variant> Еңбек тәрбиесі
+<variant> Дене тәрбиесі
+
+<question> Әр түрлі деңгейдегі басқару субъектілерінің оның барлық звеноларымен жүйелі, жоспарлы және мақсатты бағытталған өз-ара іс-әрекеттер
+<variant> Білім беруді басқару
+<variant> Басқару деңгейлері
+<variant> Білім беруді жоспарлау
+<variant> Білім беруді жобалау
+<variant> Білім беруді диагностикалау
+
+<question> ҚР-ғы білім берудің мемлекеттік саясаты принциптеріне жатпайды:
+<variant> Ерлер мен әйелдерді жеке оқыту
+<variant> Үздіксіз білім беру
+<variant> Жалпы орта білім берудің тегіндігі
+<variant> Білім берудің зиялылық сипаты
+<variant> Барлық азаматтардың тең құқықтылығы
+
+<question> Ертеден келе жатқан мәні өзгермеген тәрбиенің идеал мақсаты:
+<variant> Тұлғаны жан-жақты және үйлесімді дамыту
+<variant> Қызығушылықтарын тәрбиелеу
+<variant> Жалпы адами құндылықтарды қалыптастыру
+<variant> Мырзаны тәрбиелеу
+<variant> Тұлғаның жас ерекшеліктерін ескере отырып дамыту,дербестігін,шығармашылық мүмкіндігін дамыту
+
+<question> Сынып жетекшісінің қызметін айқындайтын құжат:
+<variant> Жалпы білім беретін мектептің сынып жетекшісі туралы қағидалары
+<variant> Жалпы орта білім тұжырымдамасы
+<variant> Орта білім беретін мектептің Уставы
+<variant> Қазақстан Республикасының "Білім туралы" Заңы
+<variant> Мектеп оқушыларын тәрбиелеудің үлгі мазмұны
+
+<question> ҚР - ғы 12 жылдық білім беруге көшу қарастырады:
+<variant> 3 деңгейді
+<variant> 1 деңгейді
+<variant> 2 деңгейді
+<variant> 4 деңгейді
+<variant> 5 деңгейді
+
+<question> Жаңа материалды өткен материалмен байланыстыруды талап ететін дидактикалық принцип:
+<variant> Бірізділік
+<variant> Шамаға лайықтық
+<variant> Көрнекілік
+<variant> Саналылық
+<variant> Ғылымилық
+
+<question> Тұлғаның қалыптасу сәті:
+<variant> Оқыту процесінің элементарлық бөлігі
+<variant> Іскеліктітер, дағдылар қалыптастыру негізі
+<variant> Тәрбие процесінің элементарлық бөлігі
+<variant> Педагогикалық процестің компоненттері
+<variant> Педагогикалық процестің элементарлық бөлігі
+
+<question> Мұғалімнің оқытушылық әрекеті мен оқушының танымдық әрекетіне жетекшілік етуден тұратын тұтас педагогикалық үрдістің бөлігі:
+<variant> Оқыту
+<variant> Тәрбие
+<variant> Оқу
+<variant> Білім беру
+<variant> Өз бетімен білім алу
+
+<question> Оқытудың сынып-сабақтық жүйесін алғаш тұжырымдаған
+<variant> Я.А.Коменский
+<variant> К.Д.Ушинский
+<variant> И.Г.Песталоций
+<variant> Ж.Ж.Руссо
+<variant> Ы.Алтынсарин
+
+<question> Дальтон – план:
+<variant> Оқытуды ұйымдастырудың жекеленген формасы
+<variant> Оқытуды ұйымдастырудың жеке – топтық формасы
+<variant> Оқу әдісі
+<variant> Оқытуды ұйымдастырудың жаппай формасы
+<variant> Оқытуды ұйымдастырудың жеке формасы
+
+<question> Оқушының оқудағы жетістігінің шынайы көрсеткіші:
+<variant> Оқу танымдық іскерлікті меңгеруі
+<variant> Достардың саны
+<variant> Пән бойынша бағалар саны
+<variant> Нашар бағаларының болмауы
+<variant> Оқулықтардың саны
+
+<question> Жүйелілік және бірізділік принципі:
+<variant> Оқыту процесін және оның мазмұнын бір тәртіппен құрастыруды талап етеді
+<variant> Оқушының мүмкіндіктерін ескеру
+<variant> Оқыту процесінде оқушыларды білімді практикда қолдануға үйрету
+<variant> Көрнекіліктерді қолдануды талап етеді
+<variant> Оқушылардың жас ерекшеліктерін ескеру
+
+<question> Демократияландыру және ізгілендіру, жүйелілік және тұтастық коллегиялық, басқарудағы жекелік:
+<variant> Басқару принциптері
+<variant> Басқару тәсілдері
+<variant> Басқару заңдылықтары
+<variant> Басқару құралдары
+<variant> Басқару әдістері
+
+<question> Мектепті басқару мен ондағы жұмысты ұйымдастырудағы және халықтық білім берудің мазмұны мен әдістерін зерттеуді мақсат еткен педагогика ғылымының саласы:
+<variant> Мектеп тану
+<variant> Тәрбие теориясы
+<variant> Педагогиканың негіздері
+<variant> Оқыту теориясы
+<variant> Дидактика
+
+<question> Ғылыми білімдер, практикалық білік және дағдылар жүйесі, іс-әрекет пен ойлау әдістері жиынтығымен анықталатын дидактикалық ұғым:
+<variant> Оқыту мазмұны
+<variant> Оқытуды ұйымдастыру формасы
+<variant> Оқыту мақсаты
+<variant> Оқыту әдістері
+<variant> Оқыту құралдары
+
+<question> Қосжақтылық, мұғалімдер мен оқушылардың біріккен іс-әрекеті, педагогикалық жетекшілік, арнайы жоспарлы ұйымдастыру және басқару, тұтастық пен бірлік, оқушылардың жас ерекшеліктеріне сәйкестік және олардың дамуы мен тәрбиесін басқару сияқты белгілерге тән
+<variant> Оқытуға
+<variant> Дамытуға
+<variant> Білім беруге
+<variant> Тәрбиеге
+<variant> Оқуға
+
+<question> Оқыту
+<variant> Оқыту мақсатын іске асыруға арналған педагогтің реттелген іс-әрекеті
+<variant> Оқу барысында қиындық туған оқушыға мұғалімнің көмек беруі
+<variant> Педагогтың өзіндік іс-әрекеті
+<variant> Теориядан практикаға көшу процесін басқару
+<variant> Іскерлікті қалыптастыру
+
+<question> Оқыту процесінің бір жағы сабақ беру, ал екінші жағы-бұл:
+<variant> Оқу
+<variant> Тәрбиелеу
+<variant> Білім беру
+<variant> Тану
+<variant> Дамыту
+
+<question> Оқу оқытудың бір жағы, оқытудың екінші жағы-бұл:
+<variant> Түсіну
+<variant> Талдау
+<variant> Сабақ беру
+<variant> Ұғыну
+<variant> Меңгеру
+
+<question> Тиянақты ойластырылған сұрақтар жүйесі арқылы тәрбиеленушілерде әр түрлі проблемалар бойынша дұрыс бағалар, көзқарастар қалыптастыру
+<variant> Мадақтау
+<variant> Түсіндіру
+<variant> Дикуссия
+<variant> Әңгімелесу
+<variant> Үлгі-өнеге
+
+<question> Мектептің әдістемелік жұмысын ұйымдастыру формасы
+<variant> Әдістемелік күн
+<variant> Оқушылар комитеті
+<variant> Мектеп кеңесі
+<variant> Педагогикалық кеңес
+<variant> Ата–аналар комитетеі
+
+<question> Педагогикалық іс-әрекет мәні:
+<variant> Әлеуметтік тәжірибені беру, оқушыны дамыту және өмірге дайындау жағдайын жасауды ұйымдастыру
+<variant> Оқушыға әсер ету
+<variant> Әлеуметтік сұранысын орындау
+<variant> Оқушыларды басқару
+<variant> Оқушыларға білімдер беру
+
+<question> Оқушылардың сезім мүшелеріне ықпал ететін және дүниені тануды жеңілдететін сенсомоторлық стимул болып табылатын нәрсе ретінде қызмет етеді
+<variant> Дидактикалық материалдар
+<variant> Көмекші құралдар
+<variant> Көрнекілік құралдар
+<variant> Оқыту әдістері
+<variant> Әдістемелік тәсілдер
+
+<question> Меңгеру мақсатына ақыл-ой немесе практикалық әрекеттерді көп рет қайталау:
+<variant> Жаттығу
+<variant> Демонстрация
+<variant> Лабораториялық жұмыс
+<variant> Көрнекілік әдіс
+<variant> Пракикалық әдіс
+
+<question> Ұжымды қалыптастырудың басталуы:
+<variant> Педагогикалық талап қоюда
+<variant> Тәрбие мазмұнын анықтау
+<variant> Қоғамдық пікір қалыптастыру
+<variant> Тәрбие шараларын өткізу
+<variant> Тәрбие әдістерін таңдау
+
+<question> Оқу пәні бойынша тақырыптардың бірізділігін және оларды оқуға уақыттың жалпы мөлшерін көрсетумен білім, іскерлік, дағдылардың мазмұнын ашатын нормативтік құжат
+<variant> Оқу бағдарламасы
+<variant> Әдістемелік құрал
+<variant> Оқу жоспары
+<variant> Оқу пәні
+<variant> Оқу құралы
+
+<question> Белгілі профиль бойынша оқу пәндерін тереңдете оқытуға бағытталған жалпы білім беретін оқу орны:
+<variant> Лицей
+<variant> Мектеп
+<variant> Кешкі мектеп
+<variant> Гимназия
+<variant> Колледж
+
+<question> Іс-әрекеттің бір түрін күшейтуге, ал енді бір түрін тежеуге арналған тәрбие әдісі:
+<variant> Жазалау
+<variant> Талап қою
+<variant> Мадақтау
+<variant> Үлгі-өнеге
+<variant> Бақылау
+
+<question> Прблемалық оқытудың мәні:
+<variant> Оқушылардың өзіндік ізденіс іс-әрекететерін ұйымдастыру
+<variant> Оқушылардың танымдық іс-әрекеттерін басқару
+<variant> Оқушылар алдына проблема қою
+<variant> Оқушылардың танымдық мүмкіншіліктерін зерттеу
+<variant> Оқытуда қарама-қарсы байланыстарды қамтамасыз ету
+
+<question> Педагогикалық процесстің негізгі компоненттеріне кірмейтіндер:
+<variant> Мұғалім дайындығы
+<variant> Тәрбие міндеттері
+<variant> Білім беру мақсаты
+<variant> Оқыту формалары
+<variant> Білім беру мазмұны
+`;
+
+// Мәтінді парсинг жасау (сұрақтар мен варианттарды бөліп алу)
+function parseQuestions(text) {
+    const blocks = text.trim().split(/<question>/i).filter(b => b.trim().length > 0);
+    return blocks.map(block => {
+        const lines = block.split(/<variant>/i).map(l => l.trim()).filter(l => l.length > 0);
+        const questionText = lines[0];
+        const variants = lines.slice(1).map((vText, idx) => ({
+            text: vText,
+            isCorrect: idx === 0 // Бірінші нұсқа әрқашан дұрыс жауап
+        }));
+        return { question: questionText, variants };
+    });
+}
+
+const allQuestions = parseQuestions(rawTestText);
+const BLOCK_SIZE = 50;
+const questionBlocks = [];
+
+for (let i = 0; i < allQuestions.length; i += BLOCK_SIZE) {
+    questionBlocks.push(allQuestions.slice(i, i + BLOCK_SIZE));
+}
+
+let currentBlockIndex = 0;
+let correctAnswers = 0;
+let wrongAnswers = 0;
+
+// Массивті кездейсоқ араластыру алгоритмі (Fisher-Yates shuffle)
+function shuffleArray(array) {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+// Бөлімдер батырмасын құру
+function renderNav() {
+    const nav = document.getElementById('blocksNav');
+    nav.innerHTML = '';
+    questionBlocks.forEach((_, idx) => {
+        const start = idx * BLOCK_SIZE + 1;
+        const end = Math.min((idx + 1) * BLOCK_SIZE, allQuestions.length);
+        const btn = document.createElement('button');
+        btn.className = 'block-btn' + (idx === currentBlockIndex ? ' active' : '');
+        btn.textContent = `${idx + 1}-бөлім (${start}-${end})`;
+        btn.onclick = () => loadBlock(idx);
+        nav.appendChild(btn);
+    });
+}
+
+// Таңдалған 50 сұрақты экранға шығару
+function loadBlock(blockIndex) {
+    currentBlockIndex = blockIndex;
+    correctAnswers = 0;
+    wrongAnswers = 0;
+    updateStats();
+    renderNav();
+
+    const container = document.getElementById('quizContainer');
+    container.innerHTML = '';
+
+    const currentQuestions = questionBlocks[blockIndex];
+    const startNum = blockIndex * BLOCK_SIZE + 1;
+    
+    document.getElementById('currentBlockName').textContent = `${blockIndex + 1}-бөлім (${startNum}-${startNum + currentQuestions.length - 1})`;
+    document.getElementById('totalInBlock').textContent = currentQuestions.length;
+
+    currentQuestions.forEach((qObj, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+
+        const title = document.createElement('div');
+        title.className = 'question-title';
+        title.textContent = `${startNum + qIdx}. ${qObj.question}`;
+        card.appendChild(title);
+
+        const variantsList = document.createElement('div');
+        variantsList.className = 'variants-list';
+
+        // Жауап нұсқаларын араластырамыз
+        const shuffledVariants = shuffleArray(qObj.variants);
+        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+        shuffledVariants.forEach((variant, vIdx) => {
+            const btn = document.createElement('button');
+            btn.className = 'variant-btn';
+            
+            const textSpan = document.createElement('span');
+            textSpan.textContent = `${letters[vIdx]}) ${variant.text}`;
+            btn.appendChild(textSpan);
+
+            const badgeSpan = document.createElement('span');
+            badgeSpan.className = 'badge';
+            btn.appendChild(badgeSpan);
+
+            btn.onclick = () => {
+                // Барлық батырмаларды бұғаттау
+                const allBtns = variantsList.querySelectorAll('.variant-btn');
+                allBtns.forEach(b => b.disabled = true);
+
+                if (variant.isCorrect) {
+                    btn.classList.add('correct');
+                    badgeSpan.textContent = '✓ Дұрыс';
+                    card.classList.add('answered-correct');
+                    correctAnswers++;
+                } else {
+                    btn.classList.add('wrong');
+                    badgeSpan.textContent = '✕ Қате';
+                    card.classList.add('answered-wrong');
+                    wrongAnswers++;
+
+                    // Дұрыс жауапты жасыл түспен көрсету
+                    allBtns.forEach((b, i) => {
+                        if (shuffledVariants[i].isCorrect) {
+                            b.classList.add('correct');
+                            b.querySelector('.badge').textContent = '✓ Дұрыс жауап';
+                        }
+                    });
+                }
+                updateStats();
+            };
+
+            variantsList.appendChild(btn);
+        });
+
+        card.appendChild(variantsList);
+        container.appendChild(card);
+    });
+    
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateStats() {
+    document.getElementById('correctCount').textContent = correctAnswers;
+    document.getElementById('wrongCount').textContent = wrongAnswers;
+}
+
+// Сайт ашылғанда 1-бөлімді жүктеу
+loadBlock(0);
+</script>
+
+</body>
+</html>
